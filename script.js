@@ -469,6 +469,7 @@
 
 
 // vaibhavvvv
+
 document.addEventListener("DOMContentLoaded", function () {
 
   const searchButton = document.getElementById("search-btn");
@@ -485,26 +486,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const cardStatsContainer = document.querySelector(".stats-cards");
 
-  /* -------------------- VALIDATION -------------------- */
-  function validateUsername(username) {
-    if (username.trim() === "") {
-      showError("Username should not be empty");
-      return false;
-    }
-
-    const regex = /^[a-zA-Z0-9_-]{1,15}$/;
-    if (!regex.test(username)) {
-      showError("Invalid username format");
-      return false;
-    }
-    return true;
-  }
-
-  /* -------------------- ERROR HANDLING -------------------- */
-  function showError(message) {
-    errorMsg.textContent = message;
-    errorMsg.classList.add("show", "shake");
-    setTimeout(() => errorMsg.classList.remove("shake"), 400);
+  /* ---------- ERROR ---------- */
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.classList.add("show");
   }
 
   function clearError() {
@@ -512,15 +497,16 @@ document.addEventListener("DOMContentLoaded", function () {
     errorMsg.classList.remove("show");
   }
 
-  function clearUI() {
-    [easyLabel, mediumLabel, hardLabel].forEach(l => l.textContent = "");
-    cardStatsContainer.innerHTML = "";
-    setProgress(easyProgressCircle, 0);
-    setProgress(mediumProgressCircle, 0);
-    setProgress(hardProgressCircle, 0);
+  /* ---------- VALIDATION ---------- */
+  function validateUsername(username) {
+    if (username.trim() === "") {
+      showError("Username should not be empty");
+      return false;
+    }
+    return true;
   }
 
-  /* -------------------- FETCH DATA -------------------- */
+  /* ---------- FETCH DATA ---------- */
   async function fetchUserDetails(username) {
     clearError();
 
@@ -528,11 +514,11 @@ document.addEventListener("DOMContentLoaded", function () {
       searchButton.textContent = "Searching...";
       searchButton.disabled = true;
 
-      const url = `https://leetcode-stats-api.herokuapp.com/${username}`;
-      const response = await fetch(url);
+      const response = await fetch(
+        `https://leetcode-stats-api.herokuapp.com/${username}`
+      );
       const data = await response.json();
 
-      // IMPORTANT: API returns 200 even when user not found
       if (data.status === "error") {
         throw new Error("User not found");
       }
@@ -548,43 +534,60 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  /* -------------------- ANIMATED PROGRESS -------------------- */
-  function setProgress(circle, percent) {
+  /* ---------- PROGRESS ---------- */
+  function updateProgress(solved, total, label, circle) {
+    solved = Number(solved);
+    total = Number(total);
+
+    if (total === 0) return;
+
+    const percent = Math.round((solved / total) * 100);
     circle.style.setProperty("--progress-degree", `${percent}%`);
+    label.textContent = `${solved}/${total}`;
   }
 
-  function animateProgress(solved, total, label, circle) {
-    const target = Math.round((solved / total) * 100);
-    let current = 0;
+  /* ---------- CLEAR UI ---------- */
+  function clearUI() {
+    easyLabel.textContent = "";
+    mediumLabel.textContent = "";
+    hardLabel.textContent = "";
+    cardStatsContainer.innerHTML = "";
 
-    label.textContent = `0/${total}`;
-    setProgress(circle, 0);
-
-    const interval = setInterval(() => {
-      current++;
-      setProgress(circle, current);
-      label.textContent = `${Math.round((current / 100) * solved)}/${total}`;
-      if (current >= target) clearInterval(interval);
-    }, 10);
+    easyProgressCircle.style.setProperty("--progress-degree", `0%`);
+    mediumProgressCircle.style.setProperty("--progress-degree", `0%`);
+    hardProgressCircle.style.setProperty("--progress-degree", `0%`);
   }
 
-  /* -------------------- DISPLAY DATA -------------------- */
+  /* ---------- DISPLAY DATA ---------- */
   function displayUserData(data) {
 
-    animateProgress(data.easySolved, data.totalEasy, easyLabel, easyProgressCircle);
-    animateProgress(data.mediumSolved, data.totalMedium, mediumLabel, mediumProgressCircle);
-    animateProgress(data.hardSolved, data.totalHard, hardLabel, hardProgressCircle);
+    // convert EVERYTHING to numbers (KEY FIX)
+    const easySolved = Number(data.easySolved);
+    const mediumSolved = Number(data.mediumSolved);
+    const hardSolved = Number(data.hardSolved);
 
+    const totalEasy = Number(data.totalEasy);
+    const totalMedium = Number(data.totalMedium);
+    const totalHard = Number(data.totalHard);
+
+    const totalSolved = Number(data.totalSolved);
+
+    // progress circles
+    updateProgress(easySolved, totalEasy, easyLabel, easyProgressCircle);
+    updateProgress(mediumSolved, totalMedium, mediumLabel, mediumProgressCircle);
+    updateProgress(hardSolved, totalHard, hardLabel, hardProgressCircle);
+
+    // cards
     const cardsData = [
-      { label: "Total Solved", value: data.totalSolved },
-      { label: "Easy Solved", value: data.easySolved },
-      { label: "Medium Solved", value: data.mediumSolved },
-      { label: "Hard Solved", value: data.hardSolved }
+      { label: "Total Solved", value: totalSolved },
+      { label: "Easy Solved", value: easySolved },
+      { label: "Medium Solved", value: mediumSolved },
+      { label: "Hard Solved", value: hardSolved }
     ];
 
     cardStatsContainer.innerHTML = cardsData
-      .map((item, i) => `
-        <div class="card fade-in" style="animation-delay:${i * 0.1}s">
+      .map(item => `
+        <div class="card">
           <h3>${item.label}</h3>
           <p>${item.value}</p>
         </div>
@@ -592,7 +595,7 @@ document.addEventListener("DOMContentLoaded", function () {
       .join("");
   }
 
-  /* -------------------- EVENTS -------------------- */
+  /* ---------- EVENTS ---------- */
   searchButton.addEventListener("click", () => {
     const username = usernameInput.value.trim();
     if (validateUsername(username)) {
@@ -600,10 +603,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  // Enter key support
   usernameInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") searchButton.click();
   });
 
 });
+
 
