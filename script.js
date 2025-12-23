@@ -497,15 +497,6 @@ document.addEventListener("DOMContentLoaded", function () {
     errorMsg.classList.remove("show");
   }
 
-  /* ---------- VALIDATION ---------- */
-  function validateUsername(username) {
-    if (username.trim() === "") {
-      showError("Username should not be empty");
-      return false;
-    }
-    return true;
-  }
-
   /* ---------- FETCH DATA ---------- */
   async function fetchUserDetails(username) {
     clearError();
@@ -534,18 +525,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  /* ---------- PROGRESS ---------- */
-  function updateProgress(solved, total, label, circle) {
-    solved = Number(solved);
-    total = Number(total);
-
-    if (total === 0) return;
-
-    const percent = Math.round((solved / total) * 100);
-    circle.style.setProperty("--progress-degree", `${percent}%`);
-    label.textContent = `${solved}/${total}`;
-  }
-
   /* ---------- CLEAR UI ---------- */
   function clearUI() {
     easyLabel.textContent = "";
@@ -553,15 +532,42 @@ document.addEventListener("DOMContentLoaded", function () {
     hardLabel.textContent = "";
     cardStatsContainer.innerHTML = "";
 
-    easyProgressCircle.style.setProperty("--progress-degree", `0%`);
-    mediumProgressCircle.style.setProperty("--progress-degree", `0%`);
-    hardProgressCircle.style.setProperty("--progress-degree", `0%`);
+    setProgress(easyProgressCircle, 0);
+    setProgress(mediumProgressCircle, 0);
+    setProgress(hardProgressCircle, 0);
+  }
+
+  /* ---------- PROGRESS HELPERS ---------- */
+  function setProgress(circle, percent) {
+    circle.style.setProperty("--progress-degree", `${percent}%`);
+  }
+
+  function animateProgress(solved, total, label, circle) {
+    solved = Number(solved);
+    total = Number(total);
+
+    if (total === 0) return;
+
+    const targetPercent = Math.round((solved / total) * 100);
+    let current = 0;
+
+    // ✅ FIX: label always shows REAL values
+    label.textContent = `${solved}/${total}`;
+    setProgress(circle, 0);
+
+    const interval = setInterval(() => {
+      current++;
+      setProgress(circle, current);
+
+      if (current >= targetPercent) {
+        clearInterval(interval);
+      }
+    }, 10);
   }
 
   /* ---------- DISPLAY DATA ---------- */
   function displayUserData(data) {
 
-    // convert EVERYTHING to numbers (KEY FIX)
     const easySolved = Number(data.easySolved);
     const mediumSolved = Number(data.mediumSolved);
     const hardSolved = Number(data.hardSolved);
@@ -572,12 +578,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const totalSolved = Number(data.totalSolved);
 
-    // progress circles
-    updateProgress(easySolved, totalEasy, easyLabel, easyProgressCircle);
-    updateProgress(mediumSolved, totalMedium, mediumLabel, mediumProgressCircle);
-    updateProgress(hardSolved, totalHard, hardLabel, hardProgressCircle);
+    // Progress circles (FIXED)
+    animateProgress(easySolved, totalEasy, easyLabel, easyProgressCircle);
+    animateProgress(mediumSolved, totalMedium, mediumLabel, mediumProgressCircle);
+    animateProgress(hardSolved, totalHard, hardLabel, hardProgressCircle);
 
-    // cards
+    // Cards (correct values)
     const cardsData = [
       { label: "Total Solved", value: totalSolved },
       { label: "Easy Solved", value: easySolved },
@@ -598,9 +604,7 @@ document.addEventListener("DOMContentLoaded", function () {
   /* ---------- EVENTS ---------- */
   searchButton.addEventListener("click", () => {
     const username = usernameInput.value.trim();
-    if (validateUsername(username)) {
-      fetchUserDetails(username);
-    }
+    if (username) fetchUserDetails(username);
   });
 
   usernameInput.addEventListener("keydown", (e) => {
@@ -608,5 +612,3 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
 });
-
-
